@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $App  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Data = Join-Path $env:LOCALAPPDATA 'ScreenTime'
 $Cfg  = Join-Path $Data 'widget.json'
-$Base = 'http://127.0.0.1:8765'
+$Base = if ($env:SCREENTIME_URL) { $env:SCREENTIME_URL } else { 'http://127.0.0.1:8765' }
 if (-not (Test-Path $Data)) { New-Item -ItemType Directory $Data | Out-Null }
 
 $created = $false

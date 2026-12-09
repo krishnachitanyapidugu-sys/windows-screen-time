@@ -2,6 +2,13 @@
 
 **Phone-style Screen Time / Digital Wellbeing for your Windows PC.** See how long you spend in every app, and on every website in Chrome and Brave, with a dashboard and a desktop widget. Everything stays on your computer.
 
+<p align="center">
+  <img src="docs/day.png" width="38%" alt="Day view: total, week chart, hourly chart by category, most used apps">
+  <img src="docs/week.png" width="38%" alt="Week view: daily average, week chart by category, most used apps">
+  <img src="docs/widget.png" width="22%" alt="Desktop widget">
+</p>
+<p align="center"><sub>Screenshots use demo data.</sub></p>
+
 - ⏱ **Every app**: time per app, how often you opened it, and which windows/files you used
 - 🌐 **Every website** in Chrome & Brave (all profiles): time per site and per page, with favicons
 - 📊 **Day & Week views**: hourly chart, categories (Productivity, Entertainment, Social…), first/last use, sessions, longest session, site switches, week-over-week change

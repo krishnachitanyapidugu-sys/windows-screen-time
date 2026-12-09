@@ -49,7 +49,7 @@ TITLE_SUFFIX_SITES = {"YouTube": "youtube.com", "YouTube Music": "music.youtube.
 
 BROWSERS = {"chrome": "Chrome", "brave": "Brave"}
 APPS_FILE = os.path.join(DATA, "apps.tsv")
-ICON_DIR = os.path.join(DATA, "icons")
+ICON_DIR = os.environ.get("SCREENTIME_ICONS") or os.path.join(DATA, "icons")
 APP_NAMES = {"code": "VS Code", "explorer": "File Explorer", "windowsterminal": "Terminal", "claude": "Claude",
              "powershell": "PowerShell", "cmd": "Command Prompt", "studio64": "Android Studio", "msedge": "Edge",
              "winword": "Word", "excel": "Excel", "powerpnt": "PowerPoint", "olk": "Outlook", "ms-teams": "Teams",
@@ -250,8 +250,53 @@ def day_bounds(d):
     return s, s + 86400
 
 
+# ---------------------------------------------------------------- demo data (for screenshots)
+DEMO = os.environ.get("SCREENTIME_DEMO") == "1"
+DEMO_ITEMS = [  # (weight, app, proc, domain or None, title, category)
+    (14, "Chrome", "chrome", "youtube.com", "Lo-fi beats to code to - YouTube", "Entertainment"),
+    (9, "Chrome", "chrome", "github.com", "Pull requests · my-project", "Productivity & AI"),
+    (8, "Chrome", "chrome", "chatgpt.com", "ChatGPT", "Productivity & AI"),
+    (7, "Chrome", "chrome", "reddit.com", "r/windows11", "Social"),
+    (6, "Chrome", "chrome", "x.com", "Home / X", "Social"),
+    (5, "Chrome", "chrome", "mail.google.com", "Inbox", "Communication"),
+    (4, "Chrome", "chrome", "stackoverflow.com", "How to center a div", "Productivity & AI"),
+    (4, "Brave", "brave", "netflix.com", "Netflix", "Entertainment"),
+    (3, "Brave", "brave", "linkedin.com", "Feed | LinkedIn", "Social"),
+    (3, "Chrome", "chrome", "docs.google.com", "Project plan - Google Docs", "Productivity & AI"),
+    (14, "VS Code", "code", None, "app.tsx - my-project", "Productivity & AI"),
+    (6, "Terminal", "windowsterminal", None, "npm run dev", "Productivity & AI"),
+    (5, "WhatsApp", "whatsapp", None, "WhatsApp", "Social"),
+    (4, "File Explorer", "explorer", None, "Downloads", "Utilities"),
+    (3, "VLC media player", "vlc", None, "movie.mkv", "Entertainment"),
+    (3, "Microsoft Teams", "ms-teams", None, "Standup | Teams", "Communication"),
+]
+
+
+def demo_collect(d):
+    import random
+    rnd = random.Random(d.toordinal())
+    start, end = day_bounds(d)
+    stop = min(end - 900, time.time()) if d == date.today() else end - 900
+    t = start + 8 * 3600 + rnd.randint(0, 5400)
+    weights = [w * (1.6 if d.weekday() >= 5 and cat in ("Entertainment", "Social") else 1)
+               for w, _, _, _, _, cat in DEMO_ITEMS]
+    out = []
+    while t < stop:
+        _, app, proc, dom, title, cat = rnd.choices(DEMO_ITEMS, weights)[0]
+        length = rnd.randint(4, 38) * 60
+        for m in range(0, length, 60):
+            if t + m >= stop:
+                break
+            out.append(dict(ts=t + m, sec=60, browser=proc if dom else "apps", app=app, proc=proc, domain=dom,
+                            title=title, mode="active", source="tracked", cat=cat))
+        t += length + rnd.choice([0, 0, 60, 120, 300, 900, 1800, 3600 if rnd.random() < .15 else 0])
+    return out, "tracked", start - 30 * 86400
+
+
 def collect(d):
     """All usage segments for one day: list of dict(ts, sec, browser, domain, title, mode, source)."""
+    if DEMO:
+        return demo_collect(d)
     HIST.refresh()
     start, end = day_bounds(d)
     tracked = tracked_segments()

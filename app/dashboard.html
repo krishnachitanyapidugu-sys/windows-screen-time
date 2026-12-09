@@ -394,6 +394,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") (state.view === "day" ? actions.prev : actions.prevW)();
   if (e.key === "ArrowRight") (state.view === "day" ? actions.next : actions.nextW)();
 });
+if (location.hash === "#week") { state.view = "week"; state.weekStart = sundayOf(state.date); }
 setInterval(() => { if (!document.hidden && state.view === "day" && state.date === today()) load(); }, 60000);
 load();
 </script>
