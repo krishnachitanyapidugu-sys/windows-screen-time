@@ -30,27 +30,27 @@ function Save-Settings { $settings | ConvertTo-Json | Set-Content -Path $Cfg -En
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Screen Time Widget" Width="300" SizeToContent="Height" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" ResizeMode="NoResize"
-        FontFamily="Segoe UI Variable Display, Segoe UI">
-  <Border CornerRadius="20" Background="#EE121419" BorderBrush="#22FFFFFF" BorderThickness="1" Padding="18,16,18,14">
+        FontFamily="SF Pro Display, Segoe UI Variable Display, Segoe UI">
+  <Border CornerRadius="20" Background="#F21C1C1E" BorderBrush="#1AFFFFFF" BorderThickness="1" Padding="18,16,18,14">
     <StackPanel>
       <DockPanel>
         <TextBlock x:Name="CloseBtn" DockPanel.Dock="Right" Text="&#x2715;" Foreground="#5B6170" FontSize="12" Cursor="Hand" ToolTip="Close widget"/>
-        <TextBlock Text="SCREEN TIME &#183; TODAY" Foreground="#8B91A0" FontSize="11" FontWeight="SemiBold"/>
+        <TextBlock Text="SCREEN TIME &#183; TODAY" Foreground="#8E8E93" FontSize="11" FontWeight="SemiBold"/>
       </DockPanel>
       <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-        <TextBlock x:Name="Hours" Text="-" Foreground="White" FontSize="40" FontWeight="Bold"/>
+        <TextBlock x:Name="Hours" Text="-" Foreground="White" FontSize="40" FontWeight="Normal"/>
         <TextBlock x:Name="HoursU" Text="h" Foreground="#8B91A0" FontSize="20" VerticalAlignment="Bottom" Margin="2,0,8,7"/>
-        <TextBlock x:Name="Mins" Text="" Foreground="White" FontSize="40" FontWeight="Bold"/>
+        <TextBlock x:Name="Mins" Text="" Foreground="White" FontSize="40" FontWeight="Normal"/>
         <TextBlock x:Name="MinsU" Text="m" Foreground="#8B91A0" FontSize="20" VerticalAlignment="Bottom" Margin="2,0,0,7"/>
       </StackPanel>
       <TextBlock x:Name="Delta" Foreground="#8B91A0" FontSize="12" Margin="0,0,0,2"/>
-      <Border CornerRadius="4" ClipToBounds="True" Margin="0,10,0,6" Height="8" Background="#1F232C">
+      <Border CornerRadius="4" ClipToBounds="True" Margin="0,10,0,6" Height="8" Background="#2C2C2E">
         <Grid x:Name="CatBar"/>
       </Border>
       <WrapPanel x:Name="CatLegend"/>
       <StackPanel x:Name="AppList" Margin="0,8,0,0"/>
       <DockPanel Margin="0,10,0,0">
-        <TextBlock x:Name="OpenBtn" DockPanel.Dock="Right" Text="Open Screen Time &#8250;" Foreground="#A78BFA" FontSize="12" Cursor="Hand"/>
+        <TextBlock x:Name="OpenBtn" DockPanel.Dock="Right" Text="Open Screen Time &#8250;" Foreground="#0A84FF" FontSize="12" Cursor="Hand"/>
         <TextBlock x:Name="Updated" Foreground="#5B6170" FontSize="11" VerticalAlignment="Center"/>
       </DockPanel>
     </StackPanel>
@@ -65,8 +65,10 @@ $CatColors = @{ 'Browser' = '#4C8BF5'; 'Games' = '#FB923C'; 'Utilities' = '#94A3
                 'Productivity & AI' = '#22C55E'; 'Communication' = '#38BDF8'; 'Shopping' = '#E879F9'; 'News & Reading' = '#A3A3FF'
                 'Jobs' = '#14B8A6'; 'Other' = '#64748B' }
 function Brush($hex) { [Windows.Media.BrushConverter]::new().ConvertFromString($hex) }
-function CatBrush($c) { if ($CatColors.ContainsKey($c)) { Brush $CatColors[$c] } else { Brush '#64748B' } }
-function AppBrush($a) { if ($a.proc -eq 'brave') { Brush '#FB6A3C' } elseif ($a.proc -eq 'chrome') { Brush '#4C8BF5' } else { CatBrush $a.category } }
+$script:Rank = @{}
+$RankColors = @('#0A84FF', '#5AC8FA', '#FF9F0A')
+function CatBrush($c) { if ($script:Rank.ContainsKey($c) -and $script:Rank[$c] -lt 3) { Brush $RankColors[$script:Rank[$c]] } else { Brush '#636366' } }
+function AppBrush($a) { Brush '#48484A' }
 function Dur([double]$s) {
     $h = [math]::Floor($s / 3600); $m = [math]::Floor(($s % 3600) / 60)
     if ($h -gt 0) { "{0}h {1}m" -f $h, $m } elseif ($m -gt 0) { "{0}m" -f $m } elseif ($s -gt 0) { '<1m' } else { '0m' }
@@ -101,7 +103,8 @@ function Update-Widget {
                          else { "Yesterday: {0} in total" -f (Dur $yesterday.Total) }
     } else { $ui.Delta.Text = '' }
 
-    # category bar + legend (top 4)
+    $script:Rank = @{}; $r = 0; foreach ($c in $d.categories) { $script:Rank[$c[0]] = $r; $r++ }
+    # category bar + legend (top 3, like Screen Time)
     $ui.CatBar.Children.Clear(); $ui.CatBar.ColumnDefinitions.Clear(); $ui.CatLegend.Children.Clear()
     $i = 0
     foreach ($c in $d.categories) {
@@ -109,10 +112,10 @@ function Update-Widget {
         $r = New-Object Windows.Controls.Border; $r.Background = CatBrush $c[0]; [Windows.Controls.Grid]::SetColumn($r, $i)
         [void]$ui.CatBar.Children.Add($r); $i++
     }
-    foreach ($c in ($d.categories | Select-Object -First 4)) {
+    foreach ($c in ($d.categories | Select-Object -First 3)) {
         $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.Margin = '0,0,12,2'
         $dot = New-Object Windows.Shapes.Ellipse; $dot.Width = 7; $dot.Height = 7; $dot.Fill = CatBrush $c[0]; $dot.Margin = '0,0,5,0'; $dot.VerticalAlignment = 'Center'
-        $t = New-Object Windows.Controls.TextBlock; $t.Text = "$($c[0]) $(Dur $c[1])"; $t.Foreground = Brush '#8B91A0'; $t.FontSize = 11
+        $t = New-Object Windows.Controls.TextBlock; $t.Text = "$($c[0]) $(Dur $c[1])"; $t.Foreground = Brush '#8E8E93'; $t.FontSize = 11
         [void]$sp.Children.Add($dot); [void]$sp.Children.Add($t); [void]$ui.CatLegend.Children.Add($sp)
     }
 
@@ -126,7 +129,7 @@ function Update-Widget {
             $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w; $g.ColumnDefinitions.Add($cd)
         }
         $icoBox = New-Object Windows.Controls.Grid; $icoBox.Width = 22; $icoBox.Height = 22; $icoBox.HorizontalAlignment = 'Left'
-        $letter = New-Object Windows.Controls.TextBlock; $letter.Text = $a.name.Substring(0, 1).ToUpper(); $letter.Foreground = Brush '#8B91A0'
+        $letter = New-Object Windows.Controls.TextBlock; $letter.Text = $a.name.Substring(0, 1).ToUpper(); $letter.Foreground = Brush '#8E8E93'
         $letter.HorizontalAlignment = 'Center'; $letter.VerticalAlignment = 'Center'; $letter.FontWeight = 'Bold'
         [void]$icoBox.Children.Add($letter)
         try {
@@ -148,13 +151,13 @@ function Update-Widget {
         [void]$mid.Children.Add($nm); [void]$mid.Children.Add($barG)
         [Windows.Controls.Grid]::SetColumn($mid, 1); [void]$g.Children.Add($mid)
 
-        $tm = New-Object Windows.Controls.TextBlock; $tm.Text = Dur $a.seconds; $tm.Foreground = Brush '#8B91A0'; $tm.FontSize = 12
+        $tm = New-Object Windows.Controls.TextBlock; $tm.Text = Dur $a.seconds; $tm.Foreground = Brush '#8E8E93'; $tm.FontSize = 12
         $tm.HorizontalAlignment = 'Right'; $tm.VerticalAlignment = 'Center'
         [Windows.Controls.Grid]::SetColumn($tm, 2); [void]$g.Children.Add($tm)
         [void]$ui.AppList.Children.Add($g)
     }
     if (-not $apps.Count) {
-        $t = New-Object Windows.Controls.TextBlock; $t.Text = 'No screen time yet today.'; $t.Foreground = Brush '#5B6170'
+        $t = New-Object Windows.Controls.TextBlock; $t.Text = 'No screen time yet today.'; $t.Foreground = Brush '#636366'
         [void]$ui.AppList.Children.Add($t)
     }
     $ui.Updated.Text = 'Updated ' + (Get-Date).ToString('h:mm tt')

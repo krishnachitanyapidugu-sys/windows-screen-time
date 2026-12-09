@@ -4,433 +4,397 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Screen Time</title>
-<link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000">
 <style>
   :root {
-    --bg: #0b0c10; --card: #15171d; --card2: #1c1f27; --line: #262a34;
-    --text: #eef0f4; --muted: #8b91a0; --faint: #5b6170;
-    --chrome: #4c8bf5; --brave: #fb6a3c; --apps: #2dd4bf; --accent: #a78bfa;
-    --radius: 18px;
+    --bg: #000; --card: #1c1c1e; --card-hi: #2c2c2e; --sep: #38383a; --grid: #2f2f31;
+    --text: #fff; --sec: #8e8e93; --ter: #636366; --blue: #0a84ff;
+    --c1: #0a84ff; --c2: #5ac8fa; --c3: #ff9f0a; --rest: #636366; --idle: #48484a;
   }
   * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
-  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-  h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; }
-  h1 small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
-  .spacer { flex: 1; }
-  .seg { display: inline-flex; background: var(--card); border-radius: 12px; padding: 3px; }
-  .seg button { background: none; border: 0; color: var(--muted); padding: 7px 16px; border-radius: 9px;
-                font: inherit; cursor: pointer; }
-  .seg button.on { background: var(--card2); color: var(--text); }
-  .nav { display: inline-flex; align-items: center; gap: 6px; }
-  .nav button { background: var(--card); border: 0; color: var(--text); width: 34px; height: 34px;
-                border-radius: 10px; cursor: pointer; font-size: 16px; }
-  .nav button:disabled { opacity: .3; cursor: default; }
-  .nav .label { min-width: 150px; text-align: center; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border-radius: var(--radius); padding: 20px; }
-  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
-             margin: 0 0 14px; font-weight: 600; }
-  .total { font-size: 54px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-  .total span { font-size: 26px; color: var(--muted); font-weight: 500; margin: 0 6px 0 2px; }
-  .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 99px;
-           background: var(--card2); color: var(--muted); margin-top: 10px; }
-  .badge.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-                        background: #34d399; margin-right: 6px; vertical-align: 1px; }
-  .stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--card2); margin: 18px 0 10px; }
-  .stack div { height: 100%; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
-  .legend b { color: var(--text); font-weight: 600; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
-  .legend .clickable { cursor: pointer; }
-  .legend .clickable.dim { opacity: .35; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-  .stat { background: var(--card2); border-radius: 12px; padding: 12px 14px; }
-  .stat .k { font-size: 12px; color: var(--muted); }
-  .stat .v { font-size: 17px; font-weight: 600; margin-top: 2px; }
-  .chart { position: relative; height: 190px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 22px; }
-  .chart .col { flex: 1; display: flex; flex-direction: column-reverse; height: 100%; position: relative; cursor: default; }
-  .chart .col .bar { width: 100%; }
-  .chart .col .bar:last-child { border-radius: 4px 4px 0 0; }
-  .chart .col:hover .bar { filter: brightness(1.25); }
-  .chart .col .lbl { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--faint); white-space: nowrap; }
-  .chart .grid-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); font-size: 10px; color: var(--faint); }
-  .chart .grid-line span { position: absolute; right: 0; top: -14px; }
-  .chart .avg { border-top: 1.5px dashed var(--accent); }
-  .chart .avg span { color: var(--accent); }
-  .tip { position: fixed; pointer-events: none; background: #000d; border: 1px solid var(--line); padding: 8px 10px;
-         border-radius: 10px; font-size: 12px; z-index: 9; display: none; white-space: nowrap; }
-  .sites { margin-top: 16px; }
-  .site { border-top: 1px solid var(--line); }
-  .site:first-of-type { border-top: 0; }
-  .row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 11px 4px; cursor: pointer; }
-  .row:hover { background: #ffffff06; border-radius: 10px; }
-  .ico { width: 34px; height: 34px; border-radius: 9px; background: var(--card2); display: grid; place-items: center;
-         font-weight: 700; font-size: 15px; overflow: hidden; }
-  .ico img { width: 20px; height: 20px; }
-  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { font-size: 12px; color: var(--muted); }
-  .meter { height: 4px; border-radius: 9px; background: var(--card2); margin-top: 6px; overflow: hidden; display: flex; }
-  .meter div { height: 100%; }
-  .time { font-weight: 600; text-align: right; }
-  .time .sub { font-weight: 400; }
-  .detail { display: none; padding: 4px 4px 18px 50px; }
-  .site.open .detail { display: block; }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .facts span { background: var(--card2); border-radius: 8px; padding: 4px 9px; font-size: 12px; color: var(--muted); }
-  .facts b { color: var(--text); font-weight: 600; }
-  .spark { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin-bottom: 14px; }
-  .spark div { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 1px; opacity: .85; }
-  .pages { font-size: 13px; }
-  .pages div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
-  .pages div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9cdd6; }
-  .pages div span:last-child { color: var(--muted); flex-shrink: 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .filters button { background: var(--card2); border: 1px solid transparent; color: var(--muted); border-radius: 99px;
-                    padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; }
-  .filters button.on { border-color: var(--accent); color: var(--text); }
-  .search { width: 100%; background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 10px;
-            padding: 8px 12px; font: inherit; margin-bottom: 10px; }
-  .delta.up { color: #f87171; } .delta.down { color: #34d399; }
-  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
-  .note { color: var(--faint); font-size: 12px; margin-top: 26px; line-height: 1.6; }
-  .full { grid-column: 1 / -1; }
-  .loading { opacity: .5; transition: opacity .2s; }
+         font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         letter-spacing: -.01em; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 22px 20px 60px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+
+  .seg { display: flex; background: var(--card); border-radius: 10px; padding: 3px; margin-bottom: 26px; }
+  .seg button { flex: 1; padding: 7px 0; border-radius: 8px; font-size: 17px; font-weight: 500; transition: background .15s; }
+  .seg button.on { background: var(--ter); font-weight: 600; box-shadow: 0 1px 4px #0006; }
+
+  .sh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 16px 8px; }
+  .sh span { font-size: 13px; color: var(--sec); text-transform: uppercase; letter-spacing: .02em; }
+  .sh button { font-size: 13px; color: var(--blue); text-transform: uppercase; letter-spacing: .02em; }
+  .sh button:hover { opacity: .8; }
+
+  .card { background: var(--card); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; }
+  .foot { color: var(--sec); font-size: 13px; margin: 6px 16px 30px; }
+
+  .when { display: flex; align-items: center; justify-content: space-between; color: var(--sec); font-size: 17px; }
+  .arrows { display: flex; gap: 2px; }
+  .arrows button { width: 30px; height: 28px; border-radius: 7px; color: var(--blue); font-size: 22px; line-height: 1; }
+  .arrows button:hover:not(:disabled) { background: var(--card-hi); }
+  .arrows button:disabled { color: var(--ter); cursor: default; }
+  .big { font-size: 44px; font-weight: 400; letter-spacing: -.02em; margin: 2px 0 14px; line-height: 1.1; }
+  .sub-big { color: var(--sec); font-size: 15px; margin: -10px 0 14px; }
+
+  .chart { position: relative; display: grid; grid-template-columns: 1fr 46px; }
+  .plot { position: relative; display: flex; align-items: flex-end; border-bottom: 1px solid var(--grid); }
+  .plot .hl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); pointer-events: none; }
+  .plot .vl { position: absolute; top: 0; bottom: -22px; border-left: 1px dashed var(--grid); pointer-events: none; }
+  .plot .avg { position: absolute; left: 0; right: -46px; border-top: 2px dotted #aeaeb2; pointer-events: none; z-index: 2; }
+  .axis { position: relative; }
+  .axis span { position: absolute; left: 8px; transform: translateY(-50%); font-size: 13px; color: var(--sec); }
+  .axis .avgl { color: #aeaeb2; }
+  .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; align-items: center; position: relative; }
+  .col .stack { display: flex; flex-direction: column-reverse; width: 100%; overflow: hidden; border-radius: 3px 3px 0 0; }
+  .col .stack div { width: 100%; }
+  .wk .col { padding: 0 10px; cursor: pointer; }
+  .wk .col.future { cursor: default; }
+  .wk .col.sel .lbl { color: var(--text); font-weight: 600; }
+  .wk .col:not(.sel):not(.future):hover .stack { filter: brightness(1.35); }
+  .hr .col { padding: 0 2px; }
+  .hr .col:hover .stack { filter: brightness(1.25); }
+  .lbl { position: absolute; bottom: -22px; font-size: 13px; color: var(--sec); white-space: nowrap; }
+  .hr .lbl { left: 2px; }
+  .xlabels { height: 28px; }
+
+  .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+  .legend div:nth-child(2) { text-align: center; } .legend div:nth-child(3) { text-align: right; }
+  .legend b { display: block; font-weight: 400; font-size: 15px; }
+  .legend i { font-style: normal; font-size: 15px; }
+
+  .list { background: var(--card); border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+  .item + .item::before { content: ""; display: block; height: 1px; background: var(--sep); margin-left: 70px; }
+  .row { display: grid; grid-template-columns: 38px 1fr 18px; gap: 14px; align-items: center; padding: 10px 14px 10px 16px; cursor: pointer; }
+  .row:hover { background: #ffffff08; }
+  .ico { width: 38px; height: 38px; border-radius: 9px; background: var(--card-hi); display: grid; place-items: center;
+         font-weight: 600; font-size: 17px; color: var(--sec); overflow: hidden; }
+  .ico img { width: 26px; height: 26px; object-fit: contain; }
+  .ico.cat { color: #fff; font-size: 18px; }
+  .name { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+  .meter .bar { height: 6px; border-radius: 3px; background: var(--idle); min-width: 4px; }
+  .meter .t, .t { font-size: 15px; color: var(--sec); white-space: nowrap; }
+  .chev { color: var(--ter); font-size: 22px; transition: transform .2s; text-align: right; }
+  .item.open .chev { transform: rotate(90deg); }
+  .detail { display: none; padding: 4px 18px 16px 68px; }
+  .item.open .detail { display: block; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--sec); font-size: 13px; margin-bottom: 12px; }
+  .facts b { color: var(--text); font-weight: 500; }
+  .mini { display: flex; align-items: flex-end; gap: 2px; height: 46px; border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+  .mini div { flex: 1; background: var(--c1); border-radius: 2px 2px 0 0; min-height: 0; }
+  .mini-x { display: flex; justify-content: space-between; color: var(--sec); font-size: 11px; margin-bottom: 12px; }
+  .pages div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--sep); font-size: 14px; }
+  .pages div span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pages div span:last-child { color: var(--sec); flex-shrink: 0; }
+  .more { display: block; width: 100%; text-align: left; color: var(--blue); padding: 12px 16px; font-size: 15px; border-top: 1px solid var(--sep); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stats div + div { border-left: 1px solid var(--sep); padding-left: 16px; }
+  .stats small { display: block; color: var(--sec); font-size: 13px; }
+  .stats b { font-size: 22px; font-weight: 400; }
+
+  .tip { position: fixed; pointer-events: none; background: #2c2c2eee; backdrop-filter: blur(12px); border-radius: 10px; padding: 8px 11px;
+         font-size: 13px; z-index: 9; display: none; white-space: nowrap; box-shadow: 0 6px 24px #000a; }
+  .tip .d { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .empty { color: var(--sec); text-align: center; padding: 26px 0; }
+  .note { color: var(--ter); font-size: 12px; margin: 24px 16px 0; line-height: 1.55; }
+  .loading { opacity: .55; transition: opacity .2s; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Screen Time<small>This PC · every app, plus websites in Chrome &amp; Brave</small></h1>
-    <div class="spacer"></div>
-    <div class="seg"><button data-view="day" class="on">Day</button><button data-view="week">Week</button></div>
-    <div class="nav"><button id="prev">‹</button><div class="label" id="dlabel">Today</div><button id="next">›</button></div>
-  </header>
-  <main id="main"></main>
-  <p class="note">
-    <b>How it's measured.</b> “Tracked” time comes from the background tracker: the app/window you're actually using (for Chrome/Brave, the exact page),
-    checked every 5 seconds (paused after 10 min without mouse/keyboard unless the page is playing sound), plus YouTube/Netflix/Spotify
-    playing in the background. Days before the tracker started are <i>estimated</i> from browser history (a page counts until the next page is opened, max 3 h).
-    Nothing leaves this computer.
-  </p>
+  <div class="seg"><button data-view="week">Week</button><button data-view="day" class="on">Day</button></div>
+  <div id="main"></div>
+  <p class="note">Screen Time measures the app or website you're actually using, every 5 seconds (it pauses after 10 minutes without mouse or keyboard
+    unless something is playing sound). Days before install are estimated from Chrome/Brave history. Nothing leaves this computer.</p>
 </div>
 <div class="tip" id="tip"></div>
 
 <script>
-const CAT_COLORS = { "Browser": "#4c8bf5", "Games": "#fb923c", "Utilities": "#94a3b8", "Entertainment": "#f43f5e", "Social": "#f59e0b", "Productivity & AI": "#22c55e",
-  "Communication": "#38bdf8", "Shopping": "#e879f9", "News & Reading": "#a3a3ff", "Jobs": "#14b8a6", "Other": "#64748b" };
-const BROWSER = { chrome: ["Chrome", "var(--chrome)"], brave: ["Brave", "var(--brave)"] };
-const state = { view: "day", date: today(), weekEnd: today(), cat: null, q: "", open: new Set() };
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)"];
+const CAT_EMOJI = { "Entertainment": "🎬", "Social": "💬", "Productivity & AI": "✏️", "Communication": "✉️", "Shopping": "🛍️",
+  "News & Reading": "📰", "Jobs": "💼", "Games": "🎮", "Utilities": "🧰", "Browser": "🧭", "Other": "•••" };
+const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const state = { view: "day", date: iso(new Date()), weekStart: null, listMode: "apps", showAllApps: false, showAllSites: false, open: new Set() };
+let rank = {};
 
-function today() { const d = new Date(); return iso(d); }
 function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-function addDays(s, n) { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); }
-function dur(sec, short) {
+function today() { return iso(new Date()); }
+function toDate(s) { return new Date(s + "T12:00:00"); }
+function addDays(s, n) { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); }
+function sundayOf(s) { const d = toDate(s); d.setDate(d.getDate() - d.getDay()); return iso(d); }
+function dur(sec, withSec) {
   sec = Math.round(sec || 0);
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
-  if (h) return `${h}h ${m}m`;
+  if (h) return m ? `${h}h ${m}m` : `${h}h`;
   if (m) return `${m}m`;
-  return short ? `${sec}s` : (sec ? "<1m" : "0m");
+  return withSec && sec ? `${sec}s` : (sec ? "<1m" : "0m");
 }
 function clock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "–"; }
 function hourLbl(h) { return h === 0 ? "12 AM" : h < 12 ? `${h} AM` : h === 12 ? "12 PM" : `${h - 12} PM`; }
-function dayLabel(s) {
-  if (s === today()) return "Today";
-  if (s === addDays(today(), -1)) return "Yesterday";
-  return new Date(s + "T12:00:00").toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+function longDay(s) {
+  const d = toDate(s), base = d.toLocaleDateString([], { day: "numeric", month: "long" });
+  if (s === today()) return `Today, ${base}`;
+  if (s === addDays(today(), -1)) return `Yesterday, ${base}`;
+  return d.toLocaleDateString([], { weekday: "long" }) + ", " + base;
 }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function catColor(c) { return CAT_COLORS[c] || CAT_COLORS.Other; }
-function looksLikeDomain(d) { return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(d) || d === "localhost"; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function color(cat) { return rank[cat] !== undefined && rank[cat] < 3 ? COLORS[rank[cat]] : "var(--rest)"; }
+function setRank(cats) { rank = {}; cats.forEach(([c], i) => rank[c] = i); }
+function isDomain(d) { return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(d) || d === "localhost"; }
 
 const tip = document.getElementById("tip");
 function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
-  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 12) + "px"; tip.style.top = (e.clientY + 16) + "px"; }
 function hideTip() { tip.style.display = "none"; }
+async function api(p) { const r = await fetch(p); if (!r.ok) throw new Error(await r.text()); return r.json(); }
 
-async function api(path) { const r = await fetch(path); if (!r.ok) throw new Error(await r.text()); return r.json(); }
-
-function icon(domain) {
-  const letter = esc((domain[0] || "?").toUpperCase());
-  if (!looksLikeDomain(domain)) return `<div class="ico">${letter}</div>`;
-  return `<div class="ico"><img src="/api/icon?domain=${encodeURIComponent(domain)}" alt=""
-           onerror="this.parentNode.textContent='${letter}'"></div>`;
+/* ---------- charts ---------- */
+function niceTop(maxSec) {
+  const h = maxSec / 3600;
+  for (const t of [1, 2, 4, 8, 12, 16, 24]) if (h <= t) return t * 3600;
+  return Math.ceil(h / 8) * 8 * 3600;
+}
+function stack(parts, top) {
+  const sum = parts.reduce((a, [v]) => a + v, 0);
+  return `<div class="stack" style="height:${Math.min(100, sum / top * 100)}%">` +
+    parts.filter(([v]) => v > 0).map(([v, c]) => `<div style="flex:${v};background:${c}"></div>`).join("") + `</div>`;
+}
+function catParts(cats) {          // [[cat, sec]] -> [[sec, colour]]: top-3 categories coloured, the rest grey
+  return [...cats].sort((a, b) => (rank[a[0]] ?? 99) - (rank[b[0]] ?? 99)).map(([c, v]) => [v, color(c)]);
 }
 
-function stackBar(parts, total) {
-  return `<div class="stack">${parts.map(([v, c]) => `<div style="width:${(v / (total || 1) * 100).toFixed(2)}%;background:${c}"></div>`).join("")}</div>`;
-}
-
-function hourChart(hourly, nowHour) {
-  const max = Math.max(...hourly.map(h => (h.chrome || 0) + (h.brave || 0) + (h.apps || 0)), 60);
-  const scale = Math.ceil(max / 600) * 600 || 600; // round to 10 minutes
-  let html = `<div class="chart">`;
-  [0.5, 1].forEach(f => html += `<div class="grid-line" style="bottom:${22 + f * 168}px"><span>${dur(scale * f)}</span></div>`);
-  hourly.forEach((h, i) => {
-    const c = h.chrome || 0, b = h.brave || 0, a = h.apps || 0;
-    html += `<div class="col" data-h="${i}" data-c="${c}" data-b="${b}" data-a="${a}">
-      <div class="bar" style="height:${a / scale * 100}%;background:var(--apps)"></div>
-      <div class="bar" style="height:${c / scale * 100}%;background:var(--chrome)"></div>
-      <div class="bar" style="height:${b / scale * 100}%;background:var(--brave)"></div>
-      ${i % 6 === 0 ? `<div class="lbl">${hourLbl(i)}</div>` : ""}</div>`;
+function weekChart(days, selected, height, colorAll) {
+  const past = days.filter(d => !d.future && d.total > 0);
+  const avg = past.length ? past.reduce((a, d) => a + d.total, 0) / past.length : 0;
+  const top = niceTop(Math.max(...days.map(d => d.total), avg, 1));
+  let html = `<div class="chart wk"><div class="plot" style="height:${height}px">`;
+  [0.5, 1].forEach(f => html += `<div class="hl" style="bottom:${f * 100}%"></div>`);
+  for (let i = 1; i < 7; i++) html += `<div class="vl" style="left:${i / 7 * 100}%"></div>`;
+  if (avg) html += `<div class="avg" style="bottom:${avg / top * 100}%"></div>`;
+  days.forEach(d => {
+    const sel = d.date === selected;
+    const parts = (sel || colorAll) ? catParts(d.categories) : [[d.total, "var(--idle)"]];
+    html += `<div class="col ${sel ? "sel" : ""} ${d.future ? "future" : ""}" data-date="${d.date}">
+      ${stack(parts, top)}<span class="lbl">${DAYS[toDate(d.date).getDay()]}</span></div>`;
   });
-  return html + `</div>`;
+  const near = f => avg && Math.abs(avg / top - f) < 0.12;   // hide an axis label the "avg" label would overlap
+  html += `</div><div class="axis" style="height:${height}px">
+    ${near(1) ? "" : `<span style="top:0">${top / 3600}h</span>`}${near(0.5) ? "" : `<span style="top:50%">${top / 7200}h</span>`}<span style="top:100%">0</span>
+    ${avg ? `<span class="avgl" style="top:${100 - avg / top * 100}%">avg</span>` : ""}</div></div><div class="xlabels"></div>`;
+  return html;
 }
 
-function bindHourTips(root) {
-  root.querySelectorAll(".chart .col[data-h]").forEach(col => {
-    col.onmousemove = e => { const h = +col.dataset.h, c = +col.dataset.c, b = +col.dataset.b, a = +col.dataset.a;
-      showTip(e, `<b>${hourLbl(h)} – ${hourLbl((h + 1) % 24)}</b><br>${dur(c + b + a, 1)} total<br>
-        <span class="dot" style="background:var(--apps)"></span>Other apps ${dur(a, 1)}<br>
-        <span class="dot" style="background:var(--chrome)"></span>Chrome ${dur(c, 1)}<br>
-        <span class="dot" style="background:var(--brave)"></span>Brave ${dur(b, 1)}`); };
-    col.onmouseleave = hideTip;
+function hourChart(hourlyCat, height) {
+  let html = `<div class="chart hr"><div class="plot" style="height:${height}px">`;
+  [0.5, 1].forEach(f => html += `<div class="hl" style="bottom:${f * 100}%"></div>`);
+  [0, 6, 12, 18].forEach(h => html += `<div class="vl" style="left:${h / 24 * 100}%"></div>`);
+  hourlyCat.forEach((h, i) => {
+    html += `<div class="col" data-h="${i}">${stack(catParts(Object.entries(h)), 3600)}
+      ${i % 6 === 0 ? `<span class="lbl">${hourLbl(i)}</span>` : ""}</div>`;
   });
+  html += `</div><div class="axis" style="height:${height}px"><span style="top:0">60m</span><span style="top:50%">30m</span><span style="top:100%">0</span></div></div><div class="xlabels"></div>`;
+  return html;
 }
 
-function sourceBadge(d) {
-  if (d.source === "tracked") return `<span class="badge live">Tracked live</span>`;
-  if (d.source === "mixed") return `<span class="badge live">Tracked since ${clock(d.track_start)} · earlier: browsers only, from history</span>`;
-  if (d.source === "history") return `<span class="badge">Estimated from browser history · Chrome &amp; Brave only (other apps are tracked from ${d.track_start ? new Date(d.track_start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'install'})</span>`;
-  return `<span class="badge">No data</span>`;
+function legend(cats) {
+  return `<div class="legend">${cats.slice(0, 3).map(([c, v], i) =>
+    `<div><i style="color:${COLORS[i]}">${esc(c)}</i><b>${dur(v)}</b></div>`).join("")}</div>`;
 }
 
-function renderDay(d) {
-  const main = document.getElementById("main");
-  if (!d.total) { main.innerHTML = `<div class="card"><div class="empty">No browsing recorded for this day.</div></div>`; return; }
-  const [h, m] = [Math.floor(d.total / 3600), Math.floor(d.total % 3600 / 60)];
-  const chrome = d.by_browser.chrome || 0, brave = d.by_browser.brave || 0, appsT = d.by_browser.apps || 0;
-  const avgSession = d.sessions ? d.total / d.sessions : 0;
+/* ---------- list rows ---------- */
+function iconHtml(kind, x) {
+  const letter = esc(((kind === "cat" ? x : (x.name || x.domain || "?"))[0] || "?").toUpperCase());
+  if (kind === "cat") return `<div class="ico cat" style="background:${color(x)}">${CAT_EMOJI[x] || letter}</div>`;
+  const src = kind === "site" ? (isDomain(x.domain) ? `/api/icon?domain=${encodeURIComponent(x.domain)}` : "")
+                              : `/api/appicon?proc=${encodeURIComponent(x.proc)}`;
+  return `<div class="ico">${src ? `<img src="${src}" alt="" onerror="this.parentNode.textContent='${letter}'">` : letter}</div>`;
+}
+
+function rowHtml(key, icon, name, sec, top, detail) {
+  return `<div class="item ${state.open.has(key) ? "open" : ""}" data-key="${esc(key)}">
+    <div class="row">${icon}<div style="min-width:0"><div class="name">${esc(name)}</div>
+      <div class="meter"><div class="bar" style="width:${Math.max(1, sec / top * 62)}%"></div><span class="t">${dur(sec)}</span></div></div>
+      <div class="chev" ${detail ? "" : 'style="visibility:hidden"'}>›</div></div>
+    ${detail ? `<div class="detail">${detail}</div>` : ""}</div>`;
+}
+
+function miniHourly(hourly) {
+  const m = Math.max(...hourly, 1);
+  return `<div class="mini">${hourly.map((v, i) => `<div title="${hourLbl(i)} · ${dur(v, 1)}" style="height:${v / m * 100}%"></div>`).join("")}</div>
+    <div class="mini-x"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span></span></div>`;
+}
+function pagesHtml(items, count) {
+  return `<div class="pages">${items.map(p => `<div><span title="${esc(p.title)}">${esc(p.title)}</span><span>${dur(p.seconds, 1)}</span></div>`).join("")}
+    ${count > items.length ? `<div><span style="color:var(--sec)">+ ${count - items.length} more</span><span></span></div>` : ""}</div>`;
+}
+function appDetail(a) {
+  return `<div class="facts"><span>Category <b>${esc(a.category)}</b></span><span>Opened <b>${a.opens}×</b></span>
+      <span>First <b>${clock(a.first)}</b></span><span>Last <b>${clock(a.last)}</b></span><span>Avg per use <b>${dur(a.seconds / (a.opens || 1))}</b></span></div>
+    ${miniHourly(a.hourly)}${pagesHtml(a.items, a.item_count)}`;
+}
+function siteDetail(s) {
+  const b = s.browsers || {};
+  return `<div class="facts"><span>Category <b>${esc(s.category)}</b></span><span>Visits <b>${s.visits}</b></span>
+      ${b.chrome ? `<span>Chrome <b>${dur(b.chrome)}</b></span>` : ""}${b.brave ? `<span>Brave <b>${dur(b.brave)}</b></span>` : ""}
+      <span>First <b>${clock(s.first)}</b></span><span>Last <b>${clock(s.last)}</b></span>
+      ${s.background ? `<span>Background audio <b>${dur(s.background)}</b></span>` : ""}</div>
+    ${miniHourly(s.hourly)}${pagesHtml(s.pages, s.page_count)}`;
+}
+
+/* ---------- views ---------- */
+function bindCommon(main, onDay) {
+  main.querySelectorAll(".item .row").forEach(r => r.onclick = () => {
+    const it = r.parentNode, k = it.dataset.key; if (!it.querySelector(".detail")) return;
+    it.classList.toggle("open"); it.classList.contains("open") ? state.open.add(k) : state.open.delete(k); });
+  main.querySelectorAll(".wk .col:not(.future)").forEach(c => c.onclick = () => onDay(c.dataset.date));
+  main.querySelectorAll("[data-act]").forEach(b => b.onclick = () => actions[b.dataset.act]());
+}
+const updated = () => `Updated today at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+
+async function renderDay() {
+  const ws = sundayOf(state.date);
+  const [d, days] = await Promise.all([api(`/api/day?date=${state.date}`), api(`/api/days?start=${ws}&n=7`)]);
+  setRank(d.categories);
+  const isToday = state.date === today();
+  const apps = state.showAllApps ? d.apps : d.apps.slice(0, 7);
+  const sites = state.showAllSites ? d.sites : d.sites.slice(0, 7);
+  const appTop = d.apps[0]?.seconds || 1, siteTop = d.sites[0]?.seconds || 1, catTop = d.categories[0]?.[1] || 1;
   const longest = d.longest_session ? d.longest_session.end - d.longest_session.start : 0;
-  const bg = d.by_mode.background || 0;
 
-  let sites = d.sites.filter(s => (!state.cat || s.category === state.cat) &&
-    (!state.q || (s.domain + " " + s.pages.map(p => p.title).join(" ")).toLowerCase().includes(state.q)));
-  const top = d.sites[0]?.seconds || 1;
+  let list;
+  if (state.listMode === "apps") {
+    list = apps.map(a => rowHtml("a:" + a.name, iconHtml("app", a), a.name, a.seconds, appTop, appDetail(a))).join("") +
+      (d.apps.length > 7 ? `<button class="more" data-act="toggleApps">${state.showAllApps ? "Show Less" : `Show More (${d.apps.length - 7})`}</button>` : "");
+  } else {
+    list = d.categories.map(([c, v]) => {
+      const inCat = d.apps.filter(a => a.category === c).map(a => ({ title: a.name, seconds: a.seconds }))
+        .concat(d.sites.filter(s => s.category === c).map(s => ({ title: s.domain, seconds: s.seconds })))
+        .sort((a, b) => b.seconds - a.seconds);
+      return rowHtml("c:" + c, iconHtml("cat", c), c, v, catTop, pagesHtml(inCat.slice(0, 15), inCat.length));
+    }).join("");
+  }
 
-  main.innerHTML = `
-  <div class="grid">
+  document.getElementById("main").innerHTML = `
+    <div class="sh"><span>Screen Time</span>${isToday ? "" : `<button data-act="today">Show Today</button>`}</div>
     <div class="card">
-      <h2>Screen time</h2>
-      <div class="total">${h}<span>h</span>${m}<span>m</span></div>
-      ${sourceBadge(d)}
-      ${stackBar([[chrome, "var(--chrome)"], [brave, "var(--brave)"], [appsT, "var(--apps)"]], d.total)}
-      <div class="legend">
-        <span><i class="dot" style="background:var(--chrome)"></i>Chrome <b>${dur(chrome)}</b></span>
-        <span><i class="dot" style="background:var(--brave)"></i>Brave <b>${dur(brave)}</b></span>
-        <span><i class="dot" style="background:var(--apps)"></i>Other apps <b>${dur(appsT)}</b></span>
-        ${bg ? `<span>🔊 Background media <b>${dur(bg)}</b></span>` : ""}
-      </div>
-      ${stackBar(d.categories.map(([c, v]) => [v, catColor(c)]), d.total)}
-      <div class="legend">${d.categories.map(([c, v]) =>
-        `<span class="clickable ${state.cat && state.cat !== c ? "dim" : ""}" data-cat="${esc(c)}"><i class="dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${dur(v)}</b> · ${Math.round(v / d.total * 100)}%</span>`).join("")}</div>
-      <div class="stats">
-        <div class="stat"><div class="k">First use</div><div class="v">${clock(d.first_use)}</div></div>
-        <div class="stat"><div class="k">Last use</div><div class="v">${clock(d.last_use)}</div></div>
-        <div class="stat"><div class="k">Busiest hour</div><div class="v">${d.busiest_hour != null ? hourLbl(d.busiest_hour) : "–"}</div></div>
-        <div class="stat"><div class="k">Sessions</div><div class="v">${d.sessions} <span class="sub">· avg ${dur(avgSession)}</span></div></div>
-        <div class="stat"><div class="k">Longest session</div><div class="v">${dur(longest)}</div></div>
-        <div class="stat"><div class="k">Site switches</div><div class="v">${d.switches}</div></div>
-      </div>
+      <div class="when"><span>${longDay(state.date)}</span>
+        <div class="arrows"><button data-act="prev" title="Previous day (←)">‹</button><button data-act="next" title="Next day (→)" ${isToday ? "disabled" : ""}>›</button></div></div>
+      <div class="big">${dur(d.total)}</div>
+      ${d.source === "history" ? `<div class="sub-big">Estimated from Chrome &amp; Brave history</div>` : ""}
+      ${weekChart(days, state.date, 150, false)}
+      ${hourChart(d.hourly_cat, 150)}
+      ${d.categories.length ? legend(d.categories) : `<div class="empty">No screen time recorded.</div>`}
     </div>
-    <div class="card">
-      <h2>By hour</h2>
-      ${hourChart(d.hourly)}
-      <h2 style="margin-top:22px">Most used</h2>
-      ${top5(d)}
-    </div>
-    <div class="card full">
-      <h2>Apps · ${d.apps.length}</h2>
-      ${d.apps.length ? `<div class="sites">${d.apps.map(a => appRow(a, d.apps[0].seconds, d.total)).join("")}</div>` : `<div class="empty">No apps recorded.</div>`}
-    </div>
-    <div class="card full">
-      <h2>Websites · ${d.sites.length}</h2>
-      <input class="search" id="q" placeholder="Search sites or page titles…" value="${esc(state.q)}">
-      <div class="filters">
-        <button data-cat="" class="${!state.cat ? "on" : ""}">All</button>
-        ${d.categories.map(([c]) => `<button data-cat="${esc(c)}" class="${state.cat === c ? "on" : ""}">${esc(c)}</button>`).join("")}
-      </div>
-      <div class="sites">${sites.length ? sites.map(s => siteRow(s, top, d.total)).join("") : `<div class="empty">No matches.</div>`}</div>
-    </div>
-  </div>`;
+    <div class="foot">${updated()}</div>
 
-  bindHourTips(main);
-  main.querySelectorAll("[data-cat]").forEach(el => el.onclick = () => {
-    const c = el.dataset.cat; state.cat = (!c || state.cat === c) ? null : c; renderDay(d); });
-  const q = main.querySelector("#q");
-  q.oninput = () => { state.q = q.value.toLowerCase(); const pos = q.selectionStart; renderDay(d);
-    const nq = document.getElementById("q"); nq.focus(); nq.setSelectionRange(pos, pos); };
-  main.querySelectorAll(".site .row").forEach(r => r.onclick = () => {
-    const el = r.parentNode, dom = el.dataset.key;
-    el.classList.toggle("open"); el.classList.contains("open") ? state.open.add(dom) : state.open.delete(dom); });
-}
+    <div class="sh"><span>Most Used</span><button data-act="toggleList">${state.listMode === "apps" ? "Show Categories" : "Show Apps"}</button></div>
+    <div class="list">${list || `<div class="empty">Nothing yet.</div>`}</div>
+    <div style="height:20px"></div>
 
-function appColor(a) { return a.web ? (a.proc === "brave" ? "var(--brave)" : "var(--chrome)") : catColor(a.category); }
-function appIcon(a, small) {
-  const letter = esc((a.name[0] || "?").toUpperCase());
-  const st = small ? ' style="width:22px;height:22px;border-radius:6px;font-size:11px"' : "";
-  return `<div class="ico"${st}><img src="/api/appicon?proc=${encodeURIComponent(a.proc)}" alt=""
-           onerror="this.parentNode.textContent='${letter}'"></div>`;
-}
+    ${d.sites.length ? `<div class="sh"><span>Websites</span><span>${d.sites.length} sites</span></div>
+    <div class="list">${sites.map(s => rowHtml("w:" + s.domain, iconHtml("site", s), s.domain, s.seconds, siteTop, siteDetail(s))).join("")}
+      ${d.sites.length > 7 ? `<button class="more" data-act="toggleSites">${state.showAllSites ? "Show Less" : `Show More (${d.sites.length - 7})`}</button>` : ""}</div>
+    <div style="height:20px"></div>` : ""}
 
-function top5(d) {
-  const top = d.apps[0]?.seconds || 1;
-  return d.apps.slice(0, 6).map(a => `
-    <div style="display:flex;align-items:center;gap:10px;margin:8px 0">
-      ${appIcon(a, true)}
-      <div style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</div>
-      <div class="meter" style="flex:1;margin:0;height:8px"><div style="width:${a.seconds / top * 100}%;background:${appColor(a)}"></div></div>
-      <div style="width:64px;text-align:right;color:var(--muted)">${dur(a.seconds)}</div>
-    </div>`).join("");
-}
+    ${d.total ? `<div class="sh"><span>Sessions</span></div>
+    <div class="card"><div class="stats">
+      <div><small>First Use</small><b>${clock(d.first_use)}</b></div>
+      <div><small>Sessions</small><b>${d.sessions}</b></div>
+      <div><small>Longest</small><b>${dur(longest)}</b></div></div></div>
+    <div class="foot">${d.switches} switches between apps and sites${d.busiest_hour != null ? ` · busiest hour ${hourLbl(d.busiest_hour)}` : ""}</div>` : ""}`;
 
-function appRow(a, top, total) {
-  const smax = Math.max(...a.hourly, 1), key = "a:" + a.name, color = appColor(a);
-  return `<div class="site ${state.open.has(key) ? "open" : ""}" data-key="${esc(key)}">
-    <div class="row">
-      ${appIcon(a)}
-      <div style="min-width:0">
-        <div class="name">${esc(a.name)}</div>
-        <div class="sub"><span style="color:${color}">●</span> ${esc(a.category)} · opened ${a.opens}×</div>
-        <div class="meter" style="width:${Math.max(2, a.seconds / top * 100)}%"><div style="width:100%;background:${color}"></div></div>
-      </div>
-      <div class="time">${dur(a.seconds)}<div class="sub">${Math.round(a.seconds / total * 100)}%</div></div>
-    </div>
-    <div class="detail">
-      <div class="facts">
-        <span>First <b>${clock(a.first)}</b></span><span>Last <b>${clock(a.last)}</b></span>
-        <span>Avg per use <b>${dur(a.seconds / (a.opens || 1))}</b></span>
-      </div>
-      <div class="spark" title="Time by hour, 12 AM → 11 PM">${a.hourly.map((v, i) =>
-        `<div style="height:${v / smax * 100}%" title="${hourLbl(i)}: ${dur(v, 1)}"></div>`).join("")}</div>
-      <h2 style="margin:4px 0 6px">${a.web ? "Websites" : "Windows & files"}</h2>
-      <div class="pages">${a.items.map(p => `<div><span title="${esc(p.title)}">${esc(p.title)}</span><span>${dur(p.seconds, 1)}</span></div>`).join("")}
-        ${a.item_count > a.items.length ? `<div><span>+ ${a.item_count - a.items.length} more</span><span></span></div>` : ""}</div>
-    </div>
-  </div>`;
-}
-
-function siteRow(s, top, total) {
-  const c = s.browsers.chrome || 0, b = s.browsers.brave || 0;
-  const smax = Math.max(...s.hourly, 1);
-  return `<div class="site ${state.open.has("w:" + s.domain) ? "open" : ""}" data-key="w:${esc(s.domain)}">
-    <div class="row">
-      ${icon(s.domain)}
-      <div style="min-width:0">
-        <div class="name">${esc(s.domain)}</div>
-        <div class="sub"><span style="color:${catColor(s.category)}">●</span> ${esc(s.category)} · ${s.visits} visit${s.visits === 1 ? "" : "s"} · ${s.page_count} page${s.page_count === 1 ? "" : "s"}</div>
-        <div class="meter" style="width:${Math.max(2, s.seconds / top * 100)}%">
-          <div style="width:${c / (s.seconds || 1) * 100}%;background:var(--chrome)"></div>
-          <div style="width:${b / (s.seconds || 1) * 100}%;background:var(--brave)"></div>
-        </div>
-      </div>
-      <div class="time">${dur(s.seconds)}<div class="sub">${Math.round(s.seconds / total * 100)}%</div></div>
-    </div>
-    <div class="detail">
-      <div class="facts">
-        <span>Chrome <b>${dur(c)}</b></span><span>Brave <b>${dur(b)}</b></span>
-        <span>First <b>${clock(s.first)}</b></span><span>Last <b>${clock(s.last)}</b></span>
-        <span>Avg per visit <b>${dur(s.seconds / (s.visits || 1))}</b></span>
-        ${s.background ? `<span>🔊 Background <b>${dur(s.background)}</b></span>` : ""}
-      </div>
-      <div class="spark" title="Time by hour, 12 AM → 11 PM">${s.hourly.map((v, i) =>
-        `<div style="height:${v / smax * 100}%" title="${hourLbl(i)}: ${dur(v, 1)}"></div>`).join("")}</div>
-      <div class="pages">${s.pages.map(p => `<div><span title="${esc(p.title)}">${esc(p.title)}</span><span>${dur(p.seconds, 1)}</span></div>`).join("")}
-        ${s.page_count > s.pages.length ? `<div><span>+ ${s.page_count - s.pages.length} more pages</span><span></span></div>` : ""}</div>
-    </div>
-  </div>`;
-}
-
-function renderWeek(w) {
   const main = document.getElementById("main");
-  const avg = w.total / 7, delta = w.prev_total ? (w.total - w.prev_total) / w.prev_total * 100 : null;
-  const max = Math.max(...w.days.map(d => d.total), 3600), scale = Math.ceil(max / 3600) * 3600;
-  const top = w.sites[0]?.[1] || 1;
-  main.innerHTML = `
-  <div class="grid">
-    <div class="card">
-      <h2>Daily average</h2>
-      <div class="total">${Math.floor(avg / 3600)}<span>h</span>${Math.floor(avg % 3600 / 60)}<span>m</span></div>
-      <div class="badge">Week total ${dur(w.total)}${delta != null ? ` · <span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(0)}% vs previous week</span>` : ""}</div>
-      <div class="chart" style="height:230px;margin-top:20px">
-        <div class="grid-line" style="bottom:${22 + 208}px"><span>${dur(scale)}</span></div>
-        <div class="grid-line avg" style="bottom:${22 + avg / scale * 208}px"><span>avg</span></div>
-        ${w.days.map(d => `<div class="col wk" data-date="${d.date}" style="cursor:pointer">
-            <div class="bar" style="height:${(d.by_browser.apps || 0) / scale * 100}%;background:var(--apps)"></div>
-            <div class="bar" style="height:${(d.by_browser.chrome || 0) / scale * 100}%;background:var(--chrome)"></div>
-            <div class="bar" style="height:${(d.by_browser.brave || 0) / scale * 100}%;background:var(--brave);border-radius:4px 4px 0 0"></div>
-            <div class="lbl">${new Date(d.date + "T12:00:00").toLocaleDateString([], { weekday: "short" })}</div></div>`).join("")}
-      </div>
-      <div class="legend" style="margin-top:6px">
-        <span><i class="dot" style="background:var(--chrome)"></i>Chrome</span><span><i class="dot" style="background:var(--brave)"></i>Brave</span><span><i class="dot" style="background:var(--apps)"></i>Other apps</span>
-        <span style="color:var(--faint)">Click a day to open it</span></div>
-    </div>
-    <div class="card">
-      <h2>Categories this week</h2>
-      ${stackBar(w.categories.map(([c, v]) => [v, catColor(c)]), w.total)}
-      ${w.categories.map(([c, v]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)">
-        <span><i class="dot" style="background:${catColor(c)}"></i>${esc(c)}</span>
-        <span>${dur(v)} <span class="sub">· ${dur(v / 7)}/day</span></span></div>`).join("")}
-    </div>
-    <div class="card full">
-      <h2>Top apps this week</h2>
-      ${w.apps.map(([name, sec, proc, cat]) => { const a = { name, proc, category: cat, web: cat === "Browser" }; return `<div class="row" style="cursor:default">
-        ${appIcon(a)}
-        <div style="min-width:0"><div class="name">${esc(name)}</div>
-          <div class="sub">${esc(cat)} · ${dur(sec / 7)} a day</div>
-          <div class="meter" style="width:${Math.max(2, sec / (w.apps[0]?.[1] || 1) * 100)}%"><div style="width:100%;background:${appColor(a)}"></div></div></div>
-        <div class="time">${dur(sec)}<div class="sub">${Math.round(sec / (w.total || 1) * 100)}%</div></div></div>`; }).join("")}
-    </div>
-    <div class="card full">
-      <h2>Top websites this week</h2>
-      ${w.sites.map(([dom, sec, cat]) => `<div class="row" style="cursor:default">
-        ${icon(dom)}
-        <div style="min-width:0"><div class="name">${esc(dom)}</div>
-          <div class="sub"><span style="color:${catColor(cat)}">●</span> ${esc(cat)} · ${dur(sec / 7)} a day</div>
-          <div class="meter" style="width:${Math.max(2, sec / top * 100)}%"><div style="width:100%;background:${catColor(cat)}"></div></div></div>
-        <div class="time">${dur(sec)}<div class="sub">${Math.round(sec / (w.total || 1) * 100)}%</div></div></div>`).join("")}
-    </div>
-  </div>`;
-  main.querySelectorAll(".col.wk").forEach(col => {
-    const d = w.days.find(x => x.date === col.dataset.date);
-    col.onclick = () => { state.view = "day"; state.date = d.date; load(); };
-    col.onmousemove = e => showTip(e, `<b>${dayLabel(d.date)}</b> · ${dur(d.total)}${d.source === "history" ? " (estimate)" : ""}<br>` +
-      d.top.map(([s, v]) => `${esc(s)} — ${dur(v)}`).join("<br>"));
+  bindCommon(main, date => { state.date = date; load(); });
+  main.querySelectorAll(".hr .col").forEach(col => {
+    const h = +col.dataset.h, cats = Object.entries(d.hourly_cat[h]).sort((a, b) => b[1] - a[1]);
+    col.onmousemove = e => showTip(e, `<b>${hourLbl(h)} – ${hourLbl((h + 1) % 24)}</b> · ${dur(cats.reduce((a, c) => a + c[1], 0), 1)}<br>` +
+      cats.map(([c, v]) => `<span class="d" style="background:${color(c)}"></span>${esc(c)} ${dur(v, 1)}`).join("<br>"));
+    col.onmouseleave = hideTip;
+  });
+  main.querySelectorAll(".wk .col:not(.future)").forEach(col => {
+    const x = days.find(y => y.date === col.dataset.date);
+    col.onmousemove = e => showTip(e, `<b>${longDay(x.date)}</b><br>${dur(x.total)}`);
     col.onmouseleave = hideTip;
   });
 }
+
+async function renderWeek() {
+  const ws = state.weekStart, we = addDays(ws, 6), end = we > today() ? today() : we;
+  const [days, w] = await Promise.all([api(`/api/days?start=${ws}&n=7`), api(`/api/week?start=${ws}&end=${end}`)]);
+  setRank(w.categories);
+  const nDays = Math.max(1, days.filter(d => !d.future && (d.total > 0 || d.date < today())).length), avg = w.total / nDays;
+  const prevAvg = w.prev_total / 7, delta = prevAvg ? (avg - prevAvg) / prevAvg * 100 : null;
+  const isThis = ws === sundayOf(today());
+  const fmt = s => toDate(s).toLocaleDateString([], { day: "numeric", month: "short" });
+  const label = isThis ? "This Week" : ws === addDays(sundayOf(today()), -7) ? "Last Week" : `${fmt(ws)} – ${fmt(we)}`;
+  const appTop = w.apps[0]?.[1] || 1, siteTop = w.sites[0]?.[1] || 1;
+
+  document.getElementById("main").innerHTML = `
+    <div class="sh"><span>Screen Time</span>${isThis ? "" : `<button data-act="thisWeek">Show This Week</button>`}</div>
+    <div class="card">
+      <div class="when"><span>${label} · Daily Average</span>
+        <div class="arrows"><button data-act="prevW" title="Previous week (←)">‹</button><button data-act="nextW" title="Next week (→)" ${isThis ? "disabled" : ""}>›</button></div></div>
+      <div class="big">${dur(avg)}</div>
+      ${delta != null && isFinite(delta) ? `<div class="sub-big">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta).toFixed(0)}% from last week</div>` : ""}
+      ${weekChart(days, null, 190, true)}
+      ${w.categories.length ? legend(w.categories) : `<div class="empty">No screen time recorded.</div>`}
+    </div>
+    <div class="list"><div class="row" style="cursor:default;grid-template-columns:1fr auto"><span class="name">Total Screen Time</span><span class="t" style="font-size:17px">${dur(w.total)}</span></div></div>
+    <div class="foot">${updated()}</div>
+
+    <div class="sh"><span>Most Used</span><button data-act="toggleList">${state.listMode === "apps" ? "Show Categories" : "Show Apps"}</button></div>
+    <div class="list">${state.listMode === "apps"
+      ? w.apps.slice(0, 12).map(([n, s, proc]) => rowHtml("wa:" + n, iconHtml("app", { name: n, proc }), n, s, appTop, "")).join("")
+      : w.categories.map(([c, v]) => rowHtml("wc:" + c, iconHtml("cat", c), c, v, w.categories[0][1], "")).join("")}</div>
+    <div style="height:20px"></div>
+    ${w.sites.length ? `<div class="sh"><span>Websites</span></div>
+    <div class="list">${w.sites.slice(0, 12).map(([dom, s]) => rowHtml("ws:" + dom, iconHtml("site", { domain: dom }), dom, s, siteTop, "")).join("")}</div>` : ""}`;
+
+  const main = document.getElementById("main");
+  bindCommon(main, date => { state.view = "day"; state.date = date; load(); });
+  main.querySelectorAll(".wk .col:not(.future)").forEach(col => {
+    const x = days.find(y => y.date === col.dataset.date);
+    col.onmousemove = e => showTip(e, `<b>${longDay(x.date)}</b> · ${dur(x.total)}<br>` +
+      x.categories.slice(0, 4).map(([c, v]) => `<span class="d" style="background:${color(c)}"></span>${esc(c)} ${dur(v)}`).join("<br>"));
+    col.onmouseleave = hideTip;
+  });
+}
+
+const actions = {
+  today: () => { state.date = today(); load(); },
+  prev: () => { state.date = addDays(state.date, -1); load(); },
+  next: () => { if (state.date < today()) { state.date = addDays(state.date, 1); load(); } },
+  thisWeek: () => { state.weekStart = sundayOf(today()); load(); },
+  prevW: () => { state.weekStart = addDays(state.weekStart, -7); load(); },
+  nextW: () => { const n = addDays(state.weekStart, 7); if (n <= today()) { state.weekStart = n; load(); } },
+  toggleList: () => { state.listMode = state.listMode === "apps" ? "cats" : "apps"; load(); },
+  toggleApps: () => { state.showAllApps = !state.showAllApps; load(); },
+  toggleSites: () => { state.showAllSites = !state.showAllSites; load(); },
+};
 
 async function load() {
+  hideTip();
   document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
-  const main = document.getElementById("main");
-  main.classList.add("loading");
-  try {
-    if (state.view === "day") {
-      document.getElementById("dlabel").textContent = dayLabel(state.date);
-      document.getElementById("next").disabled = state.date >= today();
-      renderDay(await api(`/api/day?date=${state.date}`));
-    } else {
-      const start = addDays(state.weekEnd, -6);
-      document.getElementById("dlabel").textContent = state.weekEnd === today() ? "Last 7 days" :
-        `${dayLabel(start)} – ${dayLabel(state.weekEnd)}`;
-      document.getElementById("next").disabled = state.weekEnd >= today();
-      renderWeek(await api(`/api/week?end=${state.weekEnd}`));
-    }
-  } catch (e) {
-    main.innerHTML = `<div class="card"><div class="empty">Couldn't load data: ${esc(e.message)}</div></div>`;
-  }
+  const main = document.getElementById("main"); main.classList.add("loading");
+  try { state.view === "day" ? await renderDay() : await renderWeek(); }
+  catch (e) { main.innerHTML = `<div class="card"><div class="empty">Couldn't load data: ${esc(e.message)}</div></div>`; }
   main.classList.remove("loading");
 }
 
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { state.view = b.dataset.view; load(); });
-document.getElementById("prev").onclick = () => {
-  if (state.view === "day") state.date = addDays(state.date, -1); else state.weekEnd = addDays(state.weekEnd, -7); load(); };
-document.getElementById("next").onclick = () => {
-  if (state.view === "day") state.date = addDays(state.date, 1); else state.weekEnd = addDays(state.weekEnd, 7); load(); };
-setInterval(() => { if (state.view === "day" && state.date === today() && !document.hidden && document.activeElement?.id !== "q") load(); }, 60000);
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  state.view = b.dataset.view;
+  if (state.view === "week") state.weekStart = sundayOf(state.date);
+  load();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") (state.view === "day" ? actions.prev : actions.prevW)();
+  if (e.key === "ArrowRight") (state.view === "day" ? actions.next : actions.nextW)();
+});
+setInterval(() => { if (!document.hidden && state.view === "day" && state.date === today()) load(); }, 60000);
 load();
 </script>
 </body>

@@ -300,11 +300,39 @@ def split_hours(ts, sec):
         ts, sec = ts + take, sec - take
 
 
+_CACHE = {}
+
+
 def summarize(d):
+    """Past days never change, so cache them (a few minutes, in case history is still being read)."""
+    if d < date.today():
+        hit = _CACHE.get(d)
+        if hit and time.time() - hit[0] < 600:
+            return hit[1]
+    out = _summarize(d)
+    if d < date.today():
+        _CACHE[d] = (time.time(), out)
+    return out
+
+
+def days(start, n):
+    out = []
+    for i in range(n):
+        d = start + timedelta(days=i)
+        if d > date.today():
+            out.append(dict(date=d.isoformat(), total=0, categories=[], future=True))
+            continue
+        s = summarize(d)
+        out.append(dict(date=d.isoformat(), total=s["total"], categories=s["categories"], source=s["source"]))
+    return out
+
+
+def _summarize(d):
     segs, src, track_start = collect(d)
     total = sum(s["sec"] for s in segs)
     by_browser, by_cat, by_mode = defaultdict(float), defaultdict(float), defaultdict(float)
     hourly = [{"chrome": 0.0, "brave": 0.0, "apps": 0.0} for _ in range(24)]
+    hourly_cat = [defaultdict(float) for _ in range(24)]
     sites, apps = {}, {}
     for s in segs:
         by_browser[s["browser"]] += s["sec"]
@@ -313,6 +341,7 @@ def summarize(d):
         hours = list(split_hours(s["ts"], s["sec"]))
         for h, sec in hours:
             hourly[h][s["browser"]] += sec
+            hourly_cat[h][s["cat"]] += sec
 
         a = apps.setdefault(s["app"], dict(name=s["app"], proc=s["proc"], category=s["cat"] if s["domain"] is None else "Browser",
                                            seconds=0.0, opens=0, hourly=[0.0] * 24, first=s["ts"], last=s["ts"],
@@ -381,6 +410,7 @@ def summarize(d):
         by_mode={k: round(v) for k, v in by_mode.items()},
         categories=sorted(([k, round(v)] for k, v in by_cat.items()), key=lambda x: -x[1]),
         hourly=[{k: round(v) for k, v in h.items()} for h in hourly],
+        hourly_cat=[{k: round(v) for k, v in h.items()} for h in hourly_cat],
         sites=site_list, apps=app_list,
         first_use=segs[0]["ts"] if segs else None, last_use=(segs[-1]["ts"] + segs[-1]["sec"]) if segs else None,
         sessions=len(sessions), switches=switches, busiest_hour=busiest,
@@ -388,32 +418,35 @@ def summarize(d):
     )
 
 
-def week(end_d):
-    days = []
+def week(end_d, start_d=None):
+    """Totals and top apps/sites for start..end (default: the 7 days ending at end), plus the 7 days before it."""
+    if start_d is None:
+        start_d = end_d - timedelta(days=6)
+    end_d = min(end_d, date.today())
+    span = (end_d - start_d).days + 1
+    days, prev_total = [], 0
     site_totals, cat_totals, app_totals, app_meta = defaultdict(float), defaultdict(float), defaultdict(float), {}
-    for i in range(13, -1, -1):
-        d = end_d - timedelta(days=i)
+    for i in range(1, 8):
+        prev_total += summarize(start_d - timedelta(days=i))["total"]
+    for i in range(span):
+        d = start_d + timedelta(days=i)
         s = summarize(d)
         days.append(dict(date=d.isoformat(), total=s["total"], source=s["source"],
                          top=[[x["name"], x["seconds"]] for x in s["apps"][:3]] +
                              [["· " + x["domain"], x["seconds"]] for x in s["sites"][:4]],
                          by_browser=s["by_browser"]))
-        if i < 7:
-            for x in s["sites"]:
-                site_totals[x["domain"]] += x["seconds"]
-            for x in s["apps"]:
-                app_totals[x["name"]] += x["seconds"]
-                app_meta[x["name"]] = (x["proc"], x["category"])
-            for c, v in s["categories"]:
-                cat_totals[c] += v
-    this_week, prev_week = days[7:], days[:7]
-    return dict(days=this_week, total=sum(x["total"] for x in this_week),
-                prev_total=sum(x["total"] for x in prev_week),
+        for x in s["sites"]:
+            site_totals[x["domain"]] += x["seconds"]
+        for x in s["apps"]:
+            app_totals[x["name"]] += x["seconds"]
+            app_meta[x["name"]] = (x["proc"], x["category"])
+        for c, v in s["categories"]:
+            cat_totals[c] += v
+    return dict(days=days, total=sum(x["total"] for x in days), prev_total=prev_total,
                 sites=sorted(([k, round(v), category(k)] for k, v in site_totals.items()), key=lambda x: -x[1])[:25],
                 apps=sorted(([k, round(v), app_meta[k][0], app_meta[k][1]] for k, v in app_totals.items()),
                             key=lambda x: -x[1])[:20],
                 categories=sorted(([k, round(v)] for k, v in cat_totals.items()), key=lambda x: -x[1]))
-
 
 # ---------------------------------------------------------------- http
 LAST_HIT = [time.time()]
@@ -446,9 +479,14 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/day":
                 d = date.fromisoformat(q.get("date", [date.today().isoformat()])[0])
                 return self.send(200, json.dumps(summarize(d)).encode())
+            if u.path == "/api/days":
+                start = date.fromisoformat(q.get("start", [date.today().isoformat()])[0])
+                n = max(1, min(31, int(q.get("n", ["7"])[0])))
+                return self.send(200, json.dumps(days(start, n)).encode())
             if u.path == "/api/week":
                 d = date.fromisoformat(q.get("end", [date.today().isoformat()])[0])
-                return self.send(200, json.dumps(week(d)).encode())
+                st = q.get("start", [None])[0]
+                return self.send(200, json.dumps(week(d, date.fromisoformat(st) if st else None)).encode())
             if u.path == "/api/icon":
                 img = HIST.icon(q.get("domain", [""])[0])
                 if img:
