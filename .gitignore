@@ -1,0 +1,9 @@
+dist/
+__pycache__/
+*.pyc
+# personal usage data never belongs in the repo
+activity.tsv
+apps.tsv
+log.csv
+widget.json
+icons/
